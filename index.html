@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live2D 委託工房</title>
+<meta name="claude:search" content="Live2D 委託接案網站。可瀏覽作品動圖與影片、查看價目表、試算委託價格，管理者可在後臺更新作品與價格。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap">
+<style>
+:root{--bg:#f2f3fc;--card:#fff;--ink:#242247;--sub:#62607f;--line:#d6d7ee;--main:#5548d0;--on:#fff;--pink:#e4568a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17162b;--card:#211f3b;--ink:#ecebff;--sub:#aaa8cc;--line:#3a375f;--main:#a69cff;--on:#17162b;--pink:#ff86b0;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#17162b;--card:#211f3b;--ink:#ecebff;--sub:#aaa8cc;--line:#3a375f;--main:#a69cff;--on:#17162b;--pink:#ff86b0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC",sans-serif}
+.wrap{max-width:960px;margin:auto;padding:16px}
+h1,h2,h3,.brand,.total{font-family:Huninn,"Noto Sans TC",sans-serif;font-weight:400;line-height:1.3}
+h1{font-size:clamp(2rem,6vw,3.2rem);margin:28px 0 8px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.brand{font-size:1.3rem}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{color:var(--ink);text-decoration:none;padding:6px 14px;border-radius:99px}
+nav a[aria-current]{background:var(--main);color:var(--on)}
+.sub{color:var(--sub);white-space:pre-line}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+figure{margin:0;background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+figure iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+figure img,figure video{display:block;width:100%;aspect-ratio:3/4;object-fit:contain;background-color:var(--bg);max-width:100%}
+figcaption{padding:8px 12px}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:40px 16px;text-align:center;color:var(--sub);background:linear-gradient(60deg,transparent 49.6%,var(--line) 50%,transparent 50.4%) 0 0/48px 48px}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:6px 18px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.price{color:var(--main);font-weight:700}
+input,textarea,select,button{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
+textarea{width:100%}
+input[type=number]{width:110px}
+input[type=radio],input[type=checkbox]{accent-color:var(--main)}
+button{cursor:pointer}
+button.go{background:var(--main);color:var(--on);border-color:var(--main)}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+label.f{display:block;margin:10px 0}
+.total{font-size:2.2rem;color:var(--pink)}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin:0;padding:12px 16px;background:var(--ink);color:var(--bg);border-radius:10px;text-align:center;z-index:20}
+#msg:empty{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand" id="brand"></div><nav id="nav"></nav></header>
+<main id="main"></main>
+<p class="sub" id="msg" role="status"></p>
+</div>
+<script>
+const DEF={name:"Live2D 委託工房",title:"讓你的角色動起來",intro:"VTuber 模型繪製拆件與建模綁定。",contact:"聯絡方式：請在後臺填寫信箱或社群帳號",rush:0,com:0,works:[],prices:[
+{n:"正比",p:13000,plus:true,t:"base",d:"頭部 XYZ、身體 XYZ、呼吸、果凍眼、嘴型 4×4\n可面捕的表情（生氣、驚訝、微笑）\n按鍵切換的表情（害羞）\n歪嘴、嘟嘴"},
+{n:"獸耳",p:1500,plus:true,t:"add",d:""},
+{n:"尾巴",p:2000,plus:true,t:"add",d:""},
+{n:"其他追加部件",p:1000,plus:true,t:"add",d:"角、翅膀等"},
+{n:"吐舌",p:3000,plus:false,t:"add",d:"iOS 限定"},
+{n:"一鍵 Q 版",p:4500,plus:true,t:"add",d:""},
+{n:"待機動畫",p:1500,plus:true,t:"add",d:"失去面補時播放的動畫"},
+{n:"特殊嘴型",p:700,plus:false,t:"add",d:""},
+{n:"臉部追加表情",p:300,plus:false,t:"add",d:"愛心眼、閃亮等"},
+{n:"臉部動畫",p:800,plus:false,t:"add",d:"流淚動畫等"},
+{n:"VBridger",p:4000,plus:false,t:"add",d:"需自備 VBridger 程式"},
+{n:"手部差分動作",p:2000,plus:true,t:"add",d:""},
+{n:"遊戲手把動作",p:3000,plus:true,t:"add",d:"會對應搖桿按鍵動作"},
+{n:"髮型切換",p:2500,plus:true,t:"add",d:""},
+{n:"衣服切換",p:3500,plus:true,t:"add",d:""},
+{n:"特殊動畫",p:4000,plus:true,t:"add",d:""},
+{n:"吉祥物",p:2000,plus:true,t:"add",d:"可面捕"},
+{n:"增加階段修改次數",p:1500,plus:true,t:"add",d:""}]};
+let data=structuredClone(DEF),draft=null,busy=false,owner=false;
+const GH={o:location.hostname.endsWith(".github.io")?location.hostname.split(".")[0]:"",r:location.pathname.split("/")[1]||(location.hostname.endsWith(".github.io")?location.hostname:""),k:""};
+try{Object.assign(GH,JSON.parse(localStorage.getItem("gh"))||{})}catch{}
+const est={base:0,qty:{},rush:false,com:false};
+const $=id=>document.getElementById(id);
+function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});e.append(...kids.filter(k=>k!=null&&k!==false));return e}
+const money=n=>"NT$ "+Math.round(n).toLocaleString();
+const price=x=>money(x.p)+(x.plus?" 起":"");
+const say=t=>$("msg").textContent=t;
+const page=()=>["price","estimate","admin"].includes(location.hash.slice(1))?location.hash.slice(1):"home";
+
+function media(w){
+  if(w.yt)return el("figure",null,el("iframe",{src:"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(w.yt),title:w.title||"YouTube 影片",allow:"encrypted-media; picture-in-picture; fullscreen",allowFullscreen:true,referrerPolicy:"strict-origin-when-cross-origin"}),w.title&&el("figcaption",{textContent:w.title}));
+  const src=w.src;
+  const m=w.video?el("video",{src,controls:true,loop:true,muted:true,autoplay:!matchMedia("(prefers-reduced-motion:reduce)").matches,playsInline:true}):el("img",{src,alt:w.title||"作品",loading:"lazy"});
+  return el("figure",null,m,w.title&&el("figcaption",{textContent:w.title}));
+}
+function home(){
+  return [el("h1",{textContent:data.title}),el("p",{className:"sub",textContent:data.intro}),
+    el("p",null,el("a",{href:"#estimate",textContent:"試算我的委託價格",style:"color:var(--main)"})),
+    el("h2",{textContent:"作品展示"}),
+    data.works.length?el("div",{className:"grid"},...data.works.map(media)):el("div",{className:"empty",textContent:"作品準備中。管理者可到後臺上傳動圖或影片。"}),
+    el("h2",{textContent:"聯絡委託"}),el("p",{className:"sub",textContent:data.contact})];
+}
+function priceList(){
+  const group=(t,h)=>[el("h2",{textContent:h}),el("div",{className:"box"},...data.prices.filter(x=>x.t===t).map(x=>
+    el("div",{className:"row"},el("div",null,el("div",{textContent:x.n}),el("small",{className:"sub",textContent:x.d})),el("span",{className:"price",textContent:price(x)}))))];
+  return [el("h1",{textContent:"委託價目表"}),...group("base","主要方案"),...group("add","加購項目"),
+    el("p",{className:"sub",textContent:(data.rush?`急件加收 ${data.rush}%。`:"")+(data.com?`商用授權加收 ${data.com}%。`:"")+"標示「起」的項目依複雜度報價。"})];
+}
+function estimate(){
+  const bases=data.prices.filter(x=>x.t==="base"),adds=data.prices.filter(x=>x.t==="add");
+  if(est.base>=bases.length)est.base=0;
+  const total=el("div",{className:"total"}),out=el("textarea",{rows:6,readOnly:true,ariaLabel:"試算明細"});
+  function calc(){
+    const lines=[];let s=0;const b=bases[est.base];
+    if(b){s+=b.p;lines.push(`${b.n}：${money(b.p)}`)}
+    adds.forEach(a=>{const q=est.qty[a.n]||0;if(q){s+=a.p*q;lines.push(`${a.n} ×${q}：${money(a.p*q)}`)}});
+    const extra=(est.rush?data.rush:0)+(est.com?data.com:0);
+    if(est.rush)lines.push(`急件 +${data.rush}%`);if(est.com)lines.push(`商用授權 +${data.com}%`);
+    s*=1+extra/100;const from=(b&&b.plus||adds.some(a=>a.plus&&est.qty[a.n]))?" 起":"";total.textContent=money(s)+from;out.value=lines.concat("預估總額："+money(s)+from).join("\n");
+  }
+  const check=(k,text)=>el("label",{className:"row"},el("span",{textContent:text}),el("input",{type:"checkbox",checked:est[k],onchange:e=>{est[k]=e.target.checked;calc()}}));
+  const nodes=[el("h1",{textContent:"價目試算"}),el("h2",{textContent:"選擇方案"}),
+    el("div",{className:"box"},...bases.map((b,i)=>el("label",{className:"row"},el("span",null,el("input",{type:"radio",name:"b",checked:i===est.base,onchange:()=>{est.base=i;calc()}})," "+b.n),el("span",{className:"price",textContent:price(b)})))),
+    el("h2",{textContent:"加購數量"}),
+    el("div",{className:"box"},...adds.map(a=>el("label",{className:"row"},el("span",{textContent:`${a.n}（${price(a)}）${a.d?"｜"+a.d:""}`}),el("input",{type:"number",min:0,max:99,value:est.qty[a.n]||0,oninput:e=>{est.qty[a.n]=Math.min(99,Math.max(0,Math.floor(+e.target.value)||0));calc()}})))),
+    el("div",{},...[data.rush&&check("rush",`急件（+${data.rush}%）`),data.com&&check("com",`商用授權（+${data.com}%）`)].filter(Boolean)),
+    total,el("p",{className:"sub",textContent:"此為預估金額，最終以繪師報價為準。"}),out,
+    el("button",{className:"go",textContent:"複製明細",onclick:async()=>{try{await navigator.clipboard.writeText(out.value);say("已複製明細")}catch{out.select();say("請按 Ctrl+C 或長按複製")}}})];
+  calc();return nodes;
+}
+async function api(path,method="GET",body){
+  const r=await fetch(`https://api.github.com/repos/${GH.o}/${GH.r}${path}`,{method,cache:"no-store",headers:{Authorization:"Bearer "+GH.k,Accept:"application/vnd.github+json"},body:body&&JSON.stringify(body)});
+  if(!r.ok)throw Object.assign(new Error(`GitHub ${r.status} ${(await r.json().catch(()=>({}))).message||""}`),{status:r.status});
+  return r.json();
+}
+const b64=buf=>{const u=new Uint8Array(buf);let t="";for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t)};
+let sha;
+async function pull(){
+  try{const f=await api("/contents/data.json");sha=f.sha;data={...structuredClone(DEF),...JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,"")),c=>c.charCodeAt(0))))}}
+  catch(e){if(e.status!==404)throw e;sha=undefined}
+}
+async function login(){
+  const repo=await api("");if(!repo.permissions?.push)throw new Error("這組權杖沒有寫入權限");
+  await pull();owner=true;
+}
+async function save(next){
+  try{say("儲存中…");const r=await api("/contents/data.json","PUT",{message:"更新網站資料",sha,content:b64(new TextEncoder().encode(JSON.stringify(next,null,1)))});
+    sha=r.content.sha;data=structuredClone(next);say("已儲存，訪客約 1–2 分鐘後看到更新");return true}
+  catch(e){say("儲存失敗："+e.message+(e.status===409?"（資料已在別處更新，請重新整理）":""));return false}
+}
+function admin(){
+  if(!owner){
+    const f=(k,text,type="text")=>el("label",{className:"f"},text,el("br"),el("input",{type,value:GH[k],style:"width:100%",oninput:e=>GH[k]=e.target.value.trim()}));
+    return [el("h1",{textContent:"後臺登入"}),f("o","GitHub 帳號"),f("r","儲存庫名稱"),f("k","存取權杖（token）","password"),
+      el("button",{className:"go",textContent:"登入",onclick:async()=>{say("登入中…");try{await login();try{localStorage.setItem("gh",JSON.stringify(GH))}catch{}say("已登入");draft=null;render()}catch(e){say("登入失敗："+e.message)}}})];
+  }
+  draft=draft||structuredClone(data);
+  const field=(o,k,text,type="text")=>el("label",{className:"f"},text,el("br"),el(type==="area"?"textarea":"input",{...(type==="area"?{rows:3}:{type,style:type==="number"?"":"width:100%"}),value:o[k],oninput:e=>o[k]=type==="number"?Math.max(0,+e.target.value||0):e.target.value}));
+  const title=el("input",{placeholder:"作品名稱（可留空）"});
+  const file=el("input",{type:"file",accept:".gif,.png,.jpg,.jpeg,.webp,.mp4,.webm",ariaLabel:"選擇作品檔案"});
+  const up=el("button",{className:"go",textContent:"上傳作品",onclick:async()=>{
+    const f=file.files[0];if(!f)return say("請先選擇檔案");
+    if(f.size>25*1048576)return say("檔案超過 25 MB，大影片請改用 YouTube 連結");
+    if(busy)return;busy=true;up.disabled=true;say("上傳中…");
+    try{const ext=f.name.split(".").pop().toLowerCase(),src=`media/${Date.now()}.${ext}`;
+      await api("/contents/"+src,"PUT",{message:"上傳作品",content:b64(await f.arrayBuffer())});
+      await add({src,video:["mp4","webm"].includes(ext),title:title.value.trim()})}
+    catch(e){say("上傳失敗："+e.message)}
+    busy=false;up.disabled=false}});
+  const link=el("input",{placeholder:"貼上 YouTube 網址",ariaLabel:"YouTube 網址"});
+  const yt=el("button",{className:"go",textContent:"加入 YouTube 影片",onclick:async()=>{
+    const m=link.value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);
+    if(!m)return say("看不懂這個網址，請貼完整的 YouTube 影片網址");
+    await add({yt:m[1],title:title.value.trim()})}});
+  async function add(w){if(await save({...data,works:[w,...data.works]})){draft.works=structuredClone(data.works);render()}}
+  const works=data.works.map((w,i)=>el("div",null,media(w),
+    el("button",{textContent:"往前移",disabled:!i,onclick:()=>change(a=>a.splice(i-1,0,a.splice(i,1)[0]))}),
+    el("button",{textContent:"移除",onclick:e=>{if(e.target.textContent==="移除")return e.target.textContent="再按一次確認移除";change(a=>a.splice(i,1))}})));
+  async function change(fn){const a=structuredClone(data.works);fn(a);if(await save({...data,works:a})){draft.works=a;render()}}
+  const rows=draft.prices.map((x,i)=>el("div",{className:"row"},
+    el("input",{value:x.n,ariaLabel:"項目名稱",oninput:e=>x.n=e.target.value}),
+    el("input",{type:"number",min:0,value:x.p,ariaLabel:"價格",oninput:e=>x.p=Math.max(0,+e.target.value||0)}),
+    el("label",null,el("input",{type:"checkbox",checked:!!x.plus,onchange:e=>x.plus=e.target.checked})," 起"),
+    el("select",{ariaLabel:"類型",onchange:e=>x.t=e.target.value},el("option",{value:"base",textContent:"主要方案",selected:x.t==="base"}),el("option",{value:"add",textContent:"加購項目",selected:x.t==="add"})),
+    el("input",{value:x.d,ariaLabel:"說明",placeholder:"說明",oninput:e=>x.d=e.target.value}),
+    el("button",{textContent:"刪除",onclick:()=>{draft.prices.splice(i,1);render()}})));
+  return [el("h1",{textContent:"後臺管理"}),el("button",{textContent:"登出",onclick:()=>{try{localStorage.removeItem("gh")}catch{}location.reload()}}),
+    el("h2",{textContent:"主頁展示作品"}),el("p",{className:"sub",textContent:"檔案支援 GIF、圖片、MP4、WebM（25 MB 以下）；較大的影片請用 YouTube 連結。"}),
+    el("p",null,title),el("p",null,file," ",up),el("p",null,link," ",yt),el("div",{className:"grid"},...works),
+    el("h2",{textContent:"價目表"}),el("div",{className:"box"},...rows),
+    el("button",{textContent:"新增項目",onclick:()=>{draft.prices.push({n:"新項目",p:0,t:"add",d:""});render()}}),
+    field(draft,"rush","急件加收（%）","number"),field(draft,"com","商用授權加收（%）","number"),
+    el("h2",{textContent:"網站文字"}),field(draft,"name","網站名稱"),field(draft,"title","主頁大標題"),field(draft,"intro","介紹文字","area"),field(draft,"contact","聯絡方式","area"),
+    el("button",{className:"go",textContent:"儲存價目與文字",onclick:async()=>{if(await save({...draft,works:data.works}))render()}})];
+}
+function render(){
+  const p=page();
+  $("brand").textContent=data.name;
+  const tabs=[["home","主頁"],["price","價目表"],["estimate","價目試算"]];
+  if(owner)tabs.push(["admin","後臺"]);
+  $("nav").replaceChildren(...tabs.map(([k,t])=>el("a",{href:"#"+k,textContent:t,...(k===p?{ariaCurrent:"page"}:{})})));
+  $("main").replaceChildren(...({home,price:priceList,estimate,admin}[p])());
+}
+addEventListener("hashchange",()=>{say("");draft=null;render()});
+render();
+(async()=>{
+  try{const r=await fetch("data.json",{cache:"no-store"});if(r.ok)data={...structuredClone(DEF),...await r.json()}}catch{}
+  if(GH.k){try{await login()}catch(e){say("後臺自動登入失敗："+e.message)}}
+  draft=null;render();
+})();
+</script>
+</body>
+</html>
