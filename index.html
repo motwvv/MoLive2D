@@ -79,7 +79,8 @@ function el(tag,props,...kids){const e=document.createElement(tag);Object.assign
 const money=n=>"NT$ "+Math.round(n).toLocaleString();
 const price=x=>money(x.p)+(x.plus?" 起":"");
 const say=t=>$("msg").textContent=t;
-const page=()=>["price","estimate","admin"].includes(location.hash.slice(1))?location.hash.slice(1):"home";
+const ADMIN="letmein"; // 後臺暗號，可自行修改（限英文、數字、連字號）
+const page=()=>{const h=location.hash.slice(1);return h===ADMIN?"admin":["price","estimate"].includes(h)?h:"home"};
 
 function media(w){
   if(w.yt)return el("figure",null,el("iframe",{src:"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(w.yt),title:w.title||"YouTube 影片",allow:"encrypted-media; picture-in-picture; fullscreen",allowFullscreen:true,referrerPolicy:"strict-origin-when-cross-origin"}),w.title&&el("figcaption",{textContent:w.title}));
@@ -192,7 +193,7 @@ function render(){
   $("brand").textContent=data.name;
   const tabs=[["home","主頁"],["price","價目表"],["estimate","價目試算"]];
   if(owner)tabs.push(["admin","後臺"]);
-  $("nav").replaceChildren(...tabs.map(([k,t])=>el("a",{href:"#"+k,textContent:t,...(k===p?{ariaCurrent:"page"}:{})})));
+  $("nav").replaceChildren(...tabs.map(([k,t])=>el("a",{href:"#"+(k==="admin"?ADMIN:k),textContent:t,...(k===p?{ariaCurrent:"page"}:{})})));
   $("main").replaceChildren(...({home,price:priceList,estimate,admin}[p])());
 }
 addEventListener("hashchange",()=>{say("");draft=null;render()});
